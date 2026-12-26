@@ -7,7 +7,9 @@ from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 
-from app import main
+# Never connect tests to the cloud database configured in the shell.
+with patch.dict("os.environ", {"DATABASE_URL": ""}):
+    from app import main
 from scripts.seed_demo import seed_database
 
 
@@ -37,10 +39,14 @@ class DataGuardTests(unittest.TestCase):
         self.check_counts(100, 30)
 
     def test_duplicates_and_same_name(self):
-        self.assertEqual(self.submit().status_code, 201)
+        first = self.submit()
+        self.assertEqual(first.status_code, 201)
+        self.assertEqual(first.json()["classification"], "unique")
         self.assertEqual(self.submit(email="other@example.com").status_code, 409)
         self.assertEqual(self.submit(9002, " TEST@example.com ").status_code, 409)
-        self.assertEqual(self.submit(9002, "other@example.com").status_code, 201)
+        match = self.submit(9002, "other@example.com", " test student ")
+        self.assertEqual(match.status_code, 201)
+        self.assertEqual(match.json()["classification"], "false_positive")
         logs = self.client.get("/rejections").json()["rejections"]
         self.assertEqual([row["reason"] for row in logs[:2]],
                          ["Duplicate Email", "Duplicate Student ID"])

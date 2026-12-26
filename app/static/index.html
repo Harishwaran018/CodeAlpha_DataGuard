@@ -1361,7 +1361,7 @@
                     <span id="apiStatusText">Checking API...</span>
                 </div>
                 <div class="status-meta">
-                    FastAPI Backend &middot; SQLite Storage<br>
+                    FastAPI Backend &middot; Database Storage<br>
                     Live endpoints: /statistics, /students, /rejections
                 </div>
             </div>
@@ -1520,7 +1520,7 @@
                         <div class="panel-header">
                             <div class="panel-title">
                                 <h3>Accepted Students Preview</h3>
-                                <p>Latest records stored in SQLite</p>
+                                <p>Accepted student records</p>
                             </div>
                             <button class="btn btn-ghost btn-sm" type="button" data-nav="students">View All &rarr;</button>
                         </div>
@@ -1683,7 +1683,7 @@
                         <div class="panel-header">
                             <div class="panel-title">
                                 <h3>Backend Validation Rules</h3>
-                                <p>Enforced by FastAPI &amp; SQLite constraints</p>
+                                <p>Enforced by FastAPI &amp; database constraints</p>
                             </div>
                         </div>
                         <div class="panel-body">
@@ -1694,11 +1694,11 @@
                                 </li>
                                 <li class="rule-item">
                                     <span class="rule-dot">2</span>
-                                    <div><strong>Non-empty Name:</strong> Blank or whitespace-only names fail schema validation (HTTP 422).</div>
+                                    <div><strong>Non-empty Name:</strong> Blank names are rejected. Matching names with different IDs and emails are accepted as false positives.</div>
                                 </li>
                                 <li class="rule-item">
                                     <span class="rule-dot">3</span>
-                                    <div><strong>Unique Email (NOCASE):</strong> Emails are normalized to lowercase and checked case-insensitively. Duplicates return HTTP 409 (<code>Duplicate Email</code>).</div>
+                                    <div><strong>Unique Email:</strong> Emails are normalized to lowercase and checked case-insensitively. Duplicates return HTTP 409 (<code>Duplicate Email</code>).</div>
                                 </li>
                                 <li class="rule-item">
                                     <span class="rule-dot">4</span>
@@ -1756,7 +1756,7 @@
 
         <footer>
             <span>DataGuard &middot; Data Redundancy Removal and Validation System</span>
-            <span>Local FastAPI + SQLite Dashboard</span>
+            <span>FastAPI Dashboard</span>
         </footer>
     </div>
 </div>
@@ -2129,7 +2129,7 @@
                 els.globalErrorBanner.classList.remove("visible");
             } else {
                 els.apiStatusDot.className = "status-dot connected";
-                els.apiStatusText.textContent = "Local API Connected";
+                els.apiStatusText.textContent = "API Connected";
                 els.globalErrorBanner.classList.remove("visible");
             }
 
@@ -2441,7 +2441,7 @@
                 els.exportStudentsBtn.disabled = true;
                 els.studentsTableContainer.innerHTML = renderEmptyState(
                     "No accepted student records yet",
-                    "Your SQLite students table is empty. Add a student record to get started.",
+                    "Your students table is empty. Add a student record to get started.",
                     '<button class="btn btn-primary btn-sm" type="button" data-nav="add-student">+ Add Student</button>'
                 );
                 return;
@@ -2753,7 +2753,7 @@
             const name = els.studentNameInput.value.trim();
             const email = els.studentEmailInput.value.trim();
 
-            if (!rawId || !Number.isInteger(parsedId) || parsedId <= 0) {
+            if (!rawId || !Number.isSafeInteger(parsedId) || parsedId <= 0) {
                 showFormFeedback("error", "<strong>Validation Error:</strong> Student ID must be a positive whole number greater than 0.");
                 els.studentIdInput.focus();
                 return;

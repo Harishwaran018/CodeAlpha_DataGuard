@@ -3,6 +3,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field, field_validator
 from pathlib import Path
+import os
 import sqlite3
 import re
 
@@ -19,15 +20,25 @@ DB_PATH = BASE_DIR / "data" / "records.db"
 HTML_PATH = BASE_DIR / "app" / "static" / "index.html"
 
 
+DATABASE_URL = os.getenv("DATABASE_URL", "").strip()
+
+
 # Database connection
 def get_connection():
+    if DATABASE_URL:
+        from .cloud import connect
+        return connect(DATABASE_URL)
     connection = sqlite3.connect(DB_PATH, timeout=10)
     connection.row_factory = sqlite3.Row
     return connection
 
 
 # Initialize database
-def initialize_database():
+def initialize_database(demo=False):
+    if DATABASE_URL:
+        from .cloud import initialize
+        initialize(DATABASE_URL, demo)
+        return
     DB_PATH.parent.mkdir(parents=True, exist_ok=True)
 
     connection = get_connection()
@@ -50,6 +61,7 @@ def initialize_database():
         )
     """)
 
+    connection.execute("CREATE INDEX IF NOT EXISTS students_name_ci ON students (lower(name))")
     connection.commit()
     connection.close()
 
@@ -59,7 +71,7 @@ initialize_database()
 
 # Student input model
 class Student(BaseModel):
-    student_id: int = Field(gt=0)
+    student_id: int = Field(gt=0, le=9007199254740991)
     name: str = Field(min_length=1)
     email: str
 
@@ -89,7 +101,8 @@ class Student(BaseModel):
 def home():
     return {
         "message": "Data Redundancy Removal System is running!",
-        "status": "success"
+        "status": "success",
+        "storage": "PostgreSQL" if DATABASE_URL else "SQLite"
     }
 
 
@@ -110,68 +123,49 @@ def dashboard():
 def add_student(student: Student):
     connection = get_connection()
 
+    marker = "%s" if DATABASE_URL else "?"
     try:
-        # Reserve the write transaction before checking either unique key.
-        connection.execute("BEGIN IMMEDIATE")
-        existing_id = connection.execute(
-            "SELECT 1 FROM students WHERE student_id = ?",
-            (student.student_id,)
-        ).fetchone()
-
-        existing_email = connection.execute(
-            "SELECT 1 FROM students WHERE email = ? COLLATE NOCASE",
-            (student.email,)
-        ).fetchone()
-
-        reason = None
-
-        if existing_id:
-            reason = "Duplicate Student ID"
-
-        elif existing_email:
-            reason = "Duplicate Email"
-
-        if reason:
+        if not DATABASE_URL:
+            connection.execute("BEGIN IMMEDIATE")
+        # The database decides the winner even when submissions arrive together.
+        inserted = connection.execute(
+            f"""INSERT INTO students (student_id, name, email)
+                VALUES ({marker}, {marker}, {marker})
+                ON CONFLICT DO NOTHING""",
+            (student.student_id, student.name, student.email)
+        ).rowcount
+        if inserted == 0:
+            id_exists = connection.execute(
+                f"SELECT 1 FROM students WHERE student_id = {marker}",
+                (student.student_id,)
+            ).fetchone()
+            reason = "Duplicate Student ID" if id_exists else "Duplicate Email"
             connection.execute(
-                """
-                INSERT INTO rejected_records
-                (student_id, email, reason)
-                VALUES (?, ?, ?)
-                """,
+                f"""INSERT INTO rejected_records (student_id, email, reason)
+                    VALUES ({marker}, {marker}, {marker})""",
                 (student.student_id, student.email, reason)
             )
-
             connection.commit()
+            raise HTTPException(status_code=409, detail=reason)
 
-            raise HTTPException(
-                status_code=409,
-                detail=reason
-            )
-
-        connection.execute(
-            """
-            INSERT INTO students
-            (student_id, name, email)
-            VALUES (?, ?, ?)
-            """,
-            (student.student_id, student.name, student.email)
-        )
-
+        name_match = connection.execute(
+            f"""SELECT 1 FROM students
+                WHERE lower(name) = lower({marker}) AND student_id <> {marker}
+                LIMIT 1""",
+            (student.name, student.student_id)
+        ).fetchone()
         connection.commit()
-
+        if name_match:
+            return {
+                "message": "Accepted. False positive on name match. Both ID and email are unique.",
+                "classification": "false_positive",
+                "student_id": student.student_id
+            }
         return {
             "message": "Record added successfully!",
+            "classification": "unique",
             "student_id": student.student_id
         }
-
-    except sqlite3.IntegrityError:
-        connection.rollback()
-
-        raise HTTPException(
-            status_code=409,
-            detail="Duplicate record rejected!"
-        )
-
     finally:
         connection.close()
 
@@ -223,19 +217,14 @@ def get_statistics():
     connection = get_connection()
 
     try:
-        accepted = connection.execute(
-            "SELECT COUNT(*) FROM students"
-        ).fetchone()[0]
-
-        rejected = connection.execute(
-            "SELECT COUNT(*) FROM rejected_records"
-        ).fetchone()[0]
-
+        counts = connection.execute("""
+            SELECT (SELECT COUNT(*) FROM students) AS accepted,
+                   (SELECT COUNT(*) FROM rejected_records) AS rejected
+        """).fetchone()
         return {
-            "accepted_records": accepted,
-            "rejected_records": rejected,
-            "total_submissions": accepted + rejected
+            "accepted_records": counts["accepted"],
+            "rejected_records": counts["rejected"],
+            "total_submissions": counts["accepted"] + counts["rejected"]
         }
-
     finally:
         connection.close()

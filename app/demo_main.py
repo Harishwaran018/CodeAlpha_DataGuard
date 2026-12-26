@@ -1,13 +1,6 @@
-"""
-Isolated FastAPI entrypoint for running DataGuard against the demo SQLite database.
-
-Usage (from CodeAlpha-Data-Redundancy directory):
-    python -m uvicorn app.demo_main:app --reload
-"""
-
+"""Use a dedicated demo database, seeded once on first launch."""
 from . import main
 
 main.DB_PATH = main.BASE_DIR / "data" / "demo_records.db"
-main.initialize_database()
-
+main.initialize_database(demo=True)
 app = main.app

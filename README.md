@@ -1,6 +1,6 @@
 # DataGuard | CodeAlpha Cloud Computing, Task 1
 
-DataGuard validates a student registry with FastAPI, Pydantic, SQLite and an HTML/CSS/JavaScript dashboard. The demo uses fictional student data. Anyone with access to the demo can read and submit records. Use fictional data only.
+DataGuard validates a student registry with FastAPI, Pydantic, SQLite locally, optional PostgreSQL on Render and an HTML/CSS/JavaScript dashboard. The demo uses fictional student data. Anyone with access to the demo can read and submit records. Use fictional data only.
 
 ## Run on Windows
 
@@ -19,7 +19,7 @@ The demo begins with 100 accepted students and 30 duplicate attempts. Running th
 
 ## Validation and duplicate handling
 
-POST /students validates positive IDs, nonblank names and basic email format. A SQLite write transaction starts before the duplicate checks. Unique ID and case-insensitive email constraints protect the stored records. A duplicate returns HTTP 409 and records the reason. Distinct IDs and emails with the same name are allowed to prevent false positives. Malformed requests return HTTP 422 and do not count toward duplicate statistics. Email format validation does not establish account ownership.
+POST /students validates positive IDs, nonblank names and basic email format. An atomic insert handles conflicts even during simultaneous requests. Unique ID and case-insensitive email constraints protect the stored records. A duplicate returns HTTP 409 and records the reason. A name-only match is classified as false_positive and accepted when both identifiers are new. This rule classifies the name match, without confirming the real identity of the person. The dashboard displays this decision after submission. Malformed requests return HTTP 422 and do not count toward duplicate statistics. Email format validation does not establish account ownership.
 
 GET /students, /rejections and /statistics supply the dashboard. GET /dashboard serves the interface.
 
@@ -43,6 +43,14 @@ docker build -t dataguard .
 docker run --rm -p 8001:8001 dataguard
 ```
 
-For a Render demo, push the contents of this directory to CodeAlpha_DataGuard with Dockerfile and render.yaml at the repository root. Create a Blueprint from that repository. Open /dashboard on the assigned URL and check /statistics. The startup script reads PORT and seeds an absent database.
+For a Render demo, push the contents of this directory to CodeAlpha_DataGuard with Dockerfile and render.yaml at the repository root. Create a Blueprint from that repository. Open /dashboard on the assigned URL and check /statistics. The startup script reads PORT. The demo seeds an empty PostgreSQL database or a missing local demo file.
 
-The included free demo configuration uses temporary container storage. New data can disappear on restart or redeployment. For persistent cloud storage, use a single instance with a writable persistent disk mounted at /srv/data or adapt the database layer to managed SQL. Verify persistence by adding a fictional record, restarting and checking that its ID still appears and a repeat receives HTTP 409. The Docker build and hosted deployment require separate verification.
+## Connect persistent PostgreSQL storage
+
+1. Before redeploying, export any extra demo submissions you want to keep from Student Records and Rejection Logs. The switch starts a separate database and does not migrate custom SQLite entries.
+2. Create a dedicated empty PostgreSQL project in the Neon console. Choose Connect and copy the connection string including the SSL parameters. Keep this password-bearing string private.
+3. Push the updated code to your existing main branch. Wait for that build to go live. In the Render web service, open Environment, choose Add variable and set DATABASE_URL to the connection string. Select Save and deploy.
+4. Visit the service root and check that storage reads PostgreSQL. SQLite indicates that DATABASE_URL is missing. With SQLite, Render can discard changes on restart, spin-down or redeploy.
+5. Open /dashboard and try the Sam example above. Restart the service and verify both IDs remain. Repeat ID 9001 and check for a new rejection. Subsequent boots skip seeding when records exist.
+
+The PostgreSQL path was tested with a temporary local server, including application restart, matching names, case-insensitive email conflicts and 12 simultaneous requests. Verify the hosted deployment separately. Use only synthetic records, since this demo is public.
