@@ -1,0 +1,2945 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DataGuard | Data Redundancy Removal & Validation System</title>
+    <style>
+        :root {
+            --bg-canvas: #f1f5f9;
+            --bg-surface: #ffffff;
+            --bg-subtle: #f8fafc;
+            --bg-sidebar: #0f172a;
+            --bg-sidebar-hover: #1e293b;
+            --bg-sidebar-active: #2563eb;
+
+            --text-primary: #0f172a;
+            --text-secondary: #475569;
+            --text-muted: #64748b;
+            --text-inverse: #f8fafc;
+            --text-sidebar: #cbd5e1;
+
+            --border-color: #e2e8f0;
+            --border-strong: #cbd5e1;
+
+            --brand-primary: #2563eb;
+            --brand-primary-hover: #1d4ed8;
+            --brand-soft: #eff6ff;
+            --brand-text: #1e40af;
+
+            --success: #16a34a;
+            --success-soft: #dcfce7;
+            --success-text: #166534;
+
+            --danger: #dc2626;
+            --danger-soft: #fee2e2;
+            --danger-text: #991b1b;
+
+            --warning: #d97706;
+            --warning-soft: #fef3c7;
+            --warning-text: #92400e;
+
+            --radius-sm: 6px;
+            --radius-md: 10px;
+            --radius-lg: 14px;
+            --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+            --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.06);
+            --shadow-lg: 0 14px 32px rgba(15, 23, 42, 0.14);
+
+            --sidebar-width: 260px;
+            --topbar-height: 68px;
+            --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html, body {
+            height: 100%;
+            font-family: var(--font-sans);
+            background-color: var(--bg-canvas);
+            color: var(--text-primary);
+            -webkit-font-smoothing: antialiased;
+            line-height: 1.5;
+        }
+
+        button, input, select {
+            font-family: inherit;
+        }
+
+        /* Layout Shell */
+        .app-shell {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: var(--sidebar-width);
+            background: var(--bg-sidebar);
+            color: var(--text-inverse);
+            display: flex;
+            flex-direction: column;
+            position: fixed;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            z-index: 40;
+            transition: transform 0.24s ease;
+        }
+
+        .sidebar-header {
+            padding: 20px 20px 18px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .brand-logo {
+            width: 38px;
+            height: 38px;
+            border-radius: 10px;
+            background: linear-gradient(135deg, #2563eb, #3b82f6);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.35);
+        }
+
+        .brand-text h1 {
+            font-size: 17px;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            color: #ffffff;
+            line-height: 1.2;
+        }
+
+        .brand-text span {
+            font-size: 11px;
+            color: #94a3b8;
+            display: block;
+            margin-top: 2px;
+        }
+
+        .sidebar-close-btn {
+            display: none;
+            background: transparent;
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            color: #cbd5e1;
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            cursor: pointer;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .sidebar-nav {
+            flex: 1;
+            padding: 16px 12px;
+            overflow-y: auto;
+        }
+
+        .nav-section-label {
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: #64748b;
+            padding: 8px 12px 6px;
+        }
+
+        .nav-item {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 10px 12px;
+            margin-bottom: 4px;
+            border: none;
+            border-radius: 8px;
+            background: transparent;
+            color: var(--text-sidebar);
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            text-align: left;
+            transition: background-color 0.15s ease, color 0.15s ease;
+        }
+
+        .nav-item:hover {
+            background: var(--bg-sidebar-hover);
+            color: #ffffff;
+        }
+
+        .nav-item.active {
+            background: var(--bg-sidebar-active);
+            color: #ffffff;
+            box-shadow: 0 2px 8px rgba(37, 99, 235, 0.35);
+        }
+
+        .nav-item-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+        }
+
+        .nav-item svg {
+            width: 18px;
+            height: 18px;
+            flex-shrink: 0;
+            opacity: 0.9;
+        }
+
+        .nav-badge {
+            font-size: 11px;
+            font-weight: 600;
+            padding: 2px 8px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.12);
+            color: #e2e8f0;
+            font-family: var(--font-mono);
+        }
+
+        .nav-item.active .nav-badge {
+            background: rgba(255, 255, 255, 0.22);
+            color: #ffffff;
+        }
+
+        .sidebar-footer {
+            padding: 14px;
+            border-top: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .status-card {
+            background: rgba(30, 41, 59, 0.85);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 10px;
+            padding: 12px;
+        }
+
+        .status-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 12px;
+            font-weight: 600;
+            color: #f8fafc;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #94a3b8;
+            flex-shrink: 0;
+        }
+
+        .status-dot.connected {
+            background: #22c55e;
+            box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.2);
+        }
+
+        .status-dot.error {
+            background: #ef4444;
+            box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.2);
+        }
+
+        .status-meta {
+            margin-top: 6px;
+            font-size: 11px;
+            color: #94a3b8;
+            line-height: 1.4;
+        }
+
+        .sidebar-backdrop {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.55);
+            z-index: 35;
+            backdrop-filter: blur(2px);
+        }
+
+        /* Main Area */
+        .main-wrapper {
+            flex: 1;
+            margin-left: var(--sidebar-width);
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+        }
+
+        .topbar {
+            height: var(--topbar-height);
+            background: var(--bg-surface);
+            border-bottom: 1px solid var(--border-color);
+            padding: 0 28px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            position: sticky;
+            top: 0;
+            z-index: 25;
+        }
+
+        .topbar-left {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            min-width: 0;
+        }
+
+        .mobile-menu-btn {
+            display: none;
+            background: var(--bg-subtle);
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+            width: 38px;
+            height: 38px;
+            border-radius: 8px;
+            cursor: pointer;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .topbar-title-group {
+            min-width: 0;
+        }
+
+        .topbar-title-group h2 {
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--text-primary);
+            line-height: 1.25;
+        }
+
+        .topbar-title-group p {
+            font-size: 12px;
+            color: var(--text-muted);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .topbar-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-shrink: 0;
+        }
+
+        .sync-pill {
+            font-size: 12px;
+            color: var(--text-muted);
+            background: var(--bg-subtle);
+            border: 1px solid var(--border-color);
+            padding: 6px 10px;
+            border-radius: 999px;
+            white-space: nowrap;
+        }
+
+        /* Buttons */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            padding: 9px 15px;
+            font-size: 13px;
+            font-weight: 600;
+            border-radius: 8px;
+            border: 1px solid transparent;
+            cursor: pointer;
+            transition: background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+            white-space: nowrap;
+        }
+
+        .btn svg {
+            width: 15px;
+            height: 15px;
+            flex-shrink: 0;
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .btn-primary {
+            background: var(--brand-primary);
+            color: #ffffff;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            background: var(--brand-primary-hover);
+        }
+
+        .btn-secondary {
+            background: var(--bg-surface);
+            color: var(--text-primary);
+            border-color: var(--border-strong);
+        }
+
+        .btn-secondary:hover:not(:disabled) {
+            background: var(--bg-subtle);
+        }
+
+        .btn-ghost {
+            background: transparent;
+            color: var(--text-secondary);
+        }
+
+        .btn-ghost:hover:not(:disabled) {
+            background: var(--bg-subtle);
+            color: var(--text-primary);
+        }
+
+        .btn-sm {
+            padding: 6px 11px;
+            font-size: 12px;
+        }
+
+        .spin {
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Content Area */
+        .content {
+            flex: 1;
+            padding: 24px 28px 36px;
+            max-width: 1400px;
+            width: 100%;
+            margin: 0 auto;
+        }
+
+        /* Alerts */
+        .alert-banner {
+            display: none;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+            padding: 13px 16px;
+            border-radius: var(--radius-md);
+            margin-bottom: 20px;
+            font-size: 13px;
+            border: 1px solid;
+        }
+
+        .alert-banner.visible {
+            display: flex;
+        }
+
+        .alert-banner.error {
+            background: #fef2f2;
+            border-color: #fecaca;
+            color: var(--danger-text);
+        }
+
+        .alert-banner-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+        }
+
+        .alert-banner-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+
+        /* Views */
+        .view-section {
+            display: none;
+        }
+
+        .view-section.active {
+            display: block;
+        }
+
+        /* KPI Grid */
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 18px;
+            margin-bottom: 22px;
+        }
+
+        .kpi-card {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            padding: 20px;
+            box-shadow: var(--shadow-sm);
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .kpi-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .kpi-label {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-secondary);
+        }
+
+        .kpi-icon {
+            width: 34px;
+            height: 34px;
+            border-radius: 9px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--brand-soft);
+            color: var(--brand-primary);
+        }
+
+        .kpi-icon.green {
+            background: var(--success-soft);
+            color: var(--success);
+        }
+
+        .kpi-icon.red {
+            background: var(--danger-soft);
+            color: var(--danger);
+        }
+
+        .kpi-icon.amber {
+            background: var(--warning-soft);
+            color: var(--warning);
+        }
+
+        .kpi-value {
+            font-size: 30px;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            color: var(--text-primary);
+            line-height: 1.1;
+        }
+
+        .kpi-footer {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        .pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 3px 9px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        .pill-blue {
+            background: var(--brand-soft);
+            color: var(--brand-text);
+        }
+
+        .pill-green {
+            background: var(--success-soft);
+            color: var(--success-text);
+        }
+
+        .pill-red {
+            background: var(--danger-soft);
+            color: var(--danger-text);
+        }
+
+        .pill-amber {
+            background: var(--warning-soft);
+            color: var(--warning-text);
+        }
+
+        .pill-neutral {
+            background: var(--bg-subtle);
+            color: var(--text-secondary);
+            border: 1px solid var(--border-color);
+        }
+
+        /* Panels & Grids */
+        .grid-2 {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 20px;
+            margin-bottom: 22px;
+        }
+
+        .grid-form {
+            display: grid;
+            grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+            gap: 20px;
+            align-items: start;
+        }
+
+        .panel {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-sm);
+            overflow: hidden;
+        }
+
+        .panel-spaced {
+            margin-bottom: 22px;
+        }
+
+        .panel-header {
+            padding: 18px 22px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .panel-title h3 {
+            font-size: 15px;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .panel-title p {
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-top: 2px;
+        }
+
+        .panel-body {
+            padding: 20px 22px;
+        }
+
+        /* Progress Bar */
+        .health-bar-track {
+            width: 100%;
+            height: 12px;
+            background: var(--bg-canvas);
+            border-radius: 999px;
+            overflow: hidden;
+            display: flex;
+            margin: 14px 0 12px;
+        }
+
+        .health-bar-accepted {
+            background: var(--success);
+            height: 100%;
+            transition: width 0.35s ease;
+        }
+
+        .health-bar-rejected {
+            background: var(--danger);
+            height: 100%;
+            transition: width 0.35s ease;
+        }
+
+        .health-legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 16px;
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+        }
+
+        .legend-swatch {
+            width: 10px;
+            height: 10px;
+            border-radius: 3px;
+            flex-shrink: 0;
+        }
+
+        /* Toolbar & Filters */
+        .toolbar {
+            padding: 16px 22px;
+            border-bottom: 1px solid var(--border-color);
+            background: var(--bg-subtle);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .toolbar-controls {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            flex: 1;
+            min-width: 240px;
+        }
+
+        .search-box {
+            position: relative;
+            flex: 1;
+            min-width: 210px;
+            max-width: 360px;
+        }
+
+        .search-box svg {
+            position: absolute;
+            left: 11px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 15px;
+            height: 15px;
+            color: var(--text-muted);
+            pointer-events: none;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 8px 30px 8px 34px;
+            font-size: 13px;
+            border: 1px solid var(--border-strong);
+            border-radius: 8px;
+            background: var(--bg-surface);
+            color: var(--text-primary);
+        }
+
+        .search-input:focus, .filter-select:focus, .form-control:focus {
+            outline: none;
+            border-color: var(--brand-primary);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+        }
+
+        .search-clear-btn {
+            position: absolute;
+            right: 8px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            cursor: pointer;
+            font-size: 15px;
+            line-height: 1;
+            padding: 2px 4px;
+            display: none;
+        }
+
+        .search-clear-btn.visible {
+            display: block;
+        }
+
+        .filter-select {
+            padding: 8px 11px;
+            font-size: 13px;
+            border: 1px solid var(--border-strong);
+            border-radius: 8px;
+            background: var(--bg-surface);
+            color: var(--text-primary);
+            cursor: pointer;
+        }
+
+        .toolbar-right {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .result-count {
+            font-size: 12px;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        /* Tables */
+        .table-wrap {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 540px;
+        }
+
+        th, td {
+            padding: 13px 18px;
+            text-align: left;
+            border-bottom: 1px solid var(--border-color);
+            font-size: 13px;
+            vertical-align: middle;
+        }
+
+        th {
+            background: var(--bg-subtle);
+            color: var(--text-secondary);
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            white-space: nowrap;
+        }
+
+        th.sortable {
+            cursor: pointer;
+            user-select: none;
+        }
+
+        th.sortable:hover {
+            color: var(--text-primary);
+            background: #f1f5f9;
+        }
+
+        tbody tr:hover {
+            background: #f8fafc;
+        }
+
+        tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        .mono {
+            font-family: var(--font-mono);
+            font-size: 12.5px;
+        }
+
+        .student-cell {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .avatar {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            background: var(--brand-soft);
+            color: var(--brand-text);
+            font-size: 12px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        /* Forms */
+        .form-stack {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 6px;
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 10px 13px;
+            font-size: 14px;
+            border: 1px solid var(--border-strong);
+            border-radius: 8px;
+            background: var(--bg-surface);
+            color: var(--text-primary);
+        }
+
+        .form-hint {
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-top: 5px;
+        }
+
+        .form-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            padding-top: 4px;
+        }
+
+        .form-feedback {
+            display: none;
+            padding: 12px 14px;
+            border-radius: 8px;
+            font-size: 13px;
+            border: 1px solid;
+            line-height: 1.45;
+        }
+
+        .form-feedback.visible {
+            display: block;
+        }
+
+        .form-feedback.success {
+            background: #f0fdf4;
+            border-color: #bbf7d0;
+            color: var(--success-text);
+        }
+
+        .form-feedback.error {
+            background: #fef2f2;
+            border-color: #fecaca;
+            color: var(--danger-text);
+        }
+
+        .rule-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .rule-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+
+        .rule-dot {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: var(--brand-soft);
+            color: var(--brand-primary);
+            font-size: 11px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            margin-top: 1px;
+        }
+
+        /* Analytics Charts */
+        .donut-layout {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 28px;
+            flex-wrap: wrap;
+            padding: 8px 0;
+        }
+
+        .donut-wrap {
+            position: relative;
+            width: 170px;
+            height: 170px;
+            flex-shrink: 0;
+        }
+
+        .donut-center {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            pointer-events: none;
+        }
+
+        .donut-center strong {
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--text-primary);
+            line-height: 1.1;
+        }
+
+        .donut-center span {
+            font-size: 11px;
+            color: var(--text-muted);
+            margin-top: 2px;
+        }
+
+        .donut-legend {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            min-width: 180px;
+        }
+
+        .donut-legend-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+            font-size: 13px;
+        }
+
+        .bar-chart-list {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .bar-row-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 13px;
+            margin-bottom: 6px;
+            gap: 10px;
+        }
+
+        .bar-row-label {
+            font-weight: 600;
+            color: var(--text-primary);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .bar-row-value {
+            font-family: var(--font-mono);
+            font-size: 12px;
+            color: var(--text-secondary);
+            flex-shrink: 0;
+        }
+
+        .bar-track {
+            width: 100%;
+            height: 10px;
+            background: var(--bg-canvas);
+            border-radius: 999px;
+            overflow: hidden;
+        }
+
+        .bar-fill {
+            height: 100%;
+            border-radius: 999px;
+            transition: width 0.35s ease;
+        }
+
+        .timeline-svg-wrap {
+            width: 100%;
+            overflow-x: auto;
+        }
+
+        /* Empty & Loading States */
+        .empty-state {
+            padding: 36px 20px;
+            text-align: center;
+            color: var(--text-muted);
+        }
+
+        .empty-state-icon {
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            background: var(--bg-canvas);
+            color: var(--text-muted);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 12px;
+        }
+
+        .empty-state h4 {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 4px;
+        }
+
+        .empty-state p {
+            font-size: 13px;
+            max-width: 380px;
+            margin: 0 auto 14px;
+        }
+
+        .skeleton {
+            display: inline-block;
+            height: 14px;
+            width: 100%;
+            border-radius: 6px;
+            background: linear-gradient(90deg, #e2e8f0 25%, #f1f5f9 50%, #e2e8f0 75%);
+            background-size: 200% 100%;
+            animation: shimmer 1.3s infinite;
+        }
+
+        @keyframes shimmer {
+            0% { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+        }
+
+        /* Modal */
+        .modal-backdrop {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.55);
+            z-index: 60;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            backdrop-filter: blur(2px);
+        }
+
+        .modal-backdrop.open {
+            display: flex;
+        }
+
+        .modal-card {
+            background: var(--bg-surface);
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--border-color);
+            box-shadow: var(--shadow-lg);
+            width: 100%;
+            max-width: 480px;
+            overflow: hidden;
+        }
+
+        .modal-header {
+            padding: 18px 20px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .modal-header h3 {
+            font-size: 16px;
+            font-weight: 700;
+        }
+
+        .modal-body {
+            padding: 20px;
+        }
+
+        .detail-grid {
+            display: grid;
+            grid-template-columns: 120px 1fr;
+            gap: 10px 14px;
+            font-size: 13px;
+        }
+
+        .detail-label {
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+
+        .detail-value {
+            color: var(--text-primary);
+            word-break: break-word;
+        }
+
+        .modal-footer {
+            padding: 14px 20px;
+            background: var(--bg-subtle);
+            border-top: 1px solid var(--border-color);
+            display: flex;
+            justify-content: flex-end;
+        }
+
+        footer {
+            padding: 18px 28px;
+            border-top: 1px solid var(--border-color);
+            background: var(--bg-surface);
+            font-size: 12px;
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        /* Responsive Breakpoints */
+        @media (max-width: 1150px) {
+            .kpi-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+
+            .grid-form {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 960px) {
+            .sidebar {
+                transform: translateX(-100%);
+            }
+
+            .sidebar.open {
+                transform: translateX(0);
+            }
+
+            .sidebar-close-btn {
+                display: inline-flex;
+            }
+
+            .sidebar-backdrop.open {
+                display: block;
+            }
+
+            .main-wrapper {
+                margin-left: 0;
+            }
+
+            .mobile-menu-btn {
+                display: inline-flex;
+            }
+
+            .grid-2 {
+                grid-template-columns: 1fr;
+            }
+
+            .sync-pill {
+                display: none;
+            }
+        }
+
+        @media (max-width: 600px) {
+            .topbar {
+                padding: 0 16px;
+            }
+
+            .content {
+                padding: 18px 14px 28px;
+            }
+
+            .kpi-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .topbar-actions .btn-add-quick {
+                display: none;
+            }
+
+            .panel-header, .panel-body, .toolbar {
+                padding-left: 16px;
+                padding-right: 16px;
+            }
+
+            th, td {
+                padding: 11px 12px;
+            }
+
+            footer {
+                padding: 16px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-shell">
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="sidebarBackdrop" class="sidebar-backdrop" aria-hidden="true"></div>
+
+    <!-- Sidebar Navigation -->
+    <aside id="sidebar" class="sidebar" aria-label="Primary Navigation">
+        <div class="sidebar-header">
+            <div class="brand">
+                <div class="brand-logo" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                        <path d="m9 12 2 2 4-4"/>
+                    </svg>
+                </div>
+                <div class="brand-text">
+                    <h1>DataGuard</h1>
+                    <span>Redundancy &amp; Validation</span>
+                </div>
+            </div>
+            <button id="sidebarCloseBtn" class="sidebar-close-btn" type="button" aria-label="Close navigation menu">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                    <path d="M18 6 6 18M6 6l12 12"/>
+                </svg>
+            </button>
+        </div>
+
+        <nav class="sidebar-nav">
+            <div class="nav-section-label">Workspace</div>
+            <button class="nav-item active" data-view="overview" type="button">
+                <span class="nav-item-left">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="3" y="3" width="7" height="7" rx="1"/>
+                        <rect x="14" y="3" width="7" height="7" rx="1"/>
+                        <rect x="14" y="14" width="7" height="7" rx="1"/>
+                        <rect x="3" y="14" width="7" height="7" rx="1"/>
+                    </svg>
+                    <span>Overview</span>
+                </span>
+            </button>
+
+            <button class="nav-item" data-view="analytics" type="button">
+                <span class="nav-item-left">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M3 3v18h18"/>
+                        <path d="M18 17V9"/>
+                        <path d="M13 17V5"/>
+                        <path d="M8 17v-3"/>
+                    </svg>
+                    <span>Analytics</span>
+                </span>
+            </button>
+
+            <div class="nav-section-label" style="margin-top: 12px;">Records</div>
+            <button class="nav-item" data-view="students" type="button">
+                <span class="nav-item-left">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+                        <circle cx="9" cy="7" r="4"/>
+                        <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
+                        <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                    </svg>
+                    <span>Student Records</span>
+                </span>
+                <span id="navBadgeStudents" class="nav-badge">0</span>
+            </button>
+
+            <button class="nav-item" data-view="add-student" type="button">
+                <span class="nav-item-left">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="9"/>
+                        <path d="M12 8v8M8 12h8"/>
+                    </svg>
+                    <span>Add Student</span>
+                </span>
+            </button>
+
+            <button class="nav-item" data-view="rejections" type="button">
+                <span class="nav-item-left">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+                        <line x1="12" y1="9" x2="12" y2="13"/>
+                        <line x1="12" y1="17" x2="12.01" y2="17"/>
+                    </svg>
+                    <span>Rejection Logs</span>
+                </span>
+                <span id="navBadgeRejections" class="nav-badge">0</span>
+            </button>
+        </nav>
+
+        <div class="sidebar-footer">
+            <div class="status-card">
+                <div class="status-row">
+                    <span id="apiStatusDot" class="status-dot"></span>
+                    <span id="apiStatusText">Checking API...</span>
+                </div>
+                <div class="status-meta">
+                    FastAPI Backend &middot; SQLite Storage<br>
+                    Live endpoints: /statistics, /students, /rejections
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="main-wrapper">
+        <header class="topbar">
+            <div class="topbar-left">
+                <button id="mobileMenuBtn" class="mobile-menu-btn" type="button" aria-label="Open navigation menu">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                        <line x1="3" y1="6" x2="21" y2="6"/>
+                        <line x1="3" y1="12" x2="21" y2="12"/>
+                        <line x1="3" y1="18" x2="21" y2="18"/>
+                    </svg>
+                </button>
+                <div class="topbar-title-group">
+                    <h2 id="pageTitle">Overview</h2>
+                    <p id="pageSubtitle">Real-time data validation metrics and recent activity</p>
+                </div>
+            </div>
+
+            <div class="topbar-actions">
+                <span id="lastSyncedLabel" class="sync-pill">Syncing...</span>
+                <button id="quickAddBtn" class="btn btn-primary btn-add-quick" type="button">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+                        <path d="M12 5v14M5 12h14"/>
+                    </svg>
+                    Add Student
+                </button>
+                <button id="refreshBtn" class="btn btn-secondary" type="button">
+                    <svg id="refreshIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 2v6h-6"/>
+                        <path d="M3 12a9 9 0 0 1 15-6.7L21 8"/>
+                        <path d="M3 22v-6h6"/>
+                        <path d="M21 12a9 9 0 0 1-15 6.7L3 16"/>
+                    </svg>
+                    <span id="refreshBtnText">Refresh</span>
+                </button>
+            </div>
+        </header>
+
+        <main class="content">
+            <!-- Global API Error Banner -->
+            <div id="globalErrorBanner" class="alert-banner error" role="alert">
+                <div class="alert-banner-left">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;">
+                        <circle cx="12" cy="12" r="10"/>
+                        <line x1="12" y1="8" x2="12" y2="12"/>
+                        <line x1="12" y1="16" x2="12.01" y2="16"/>
+                    </svg>
+                    <span id="globalErrorMessage">Unable to reach backend API.</span>
+                </div>
+                <div class="alert-banner-actions">
+                    <button id="retryFetchBtn" class="btn btn-secondary btn-sm" type="button">Retry</button>
+                    <button id="dismissErrorBtn" class="btn btn-ghost btn-sm" type="button" aria-label="Dismiss error">&times;</button>
+                </div>
+            </div>
+
+            <!-- VIEW 1: OVERVIEW -->
+            <section id="view-overview" class="view-section active">
+                <div class="kpi-grid">
+                    <div class="kpi-card">
+                        <div class="kpi-top">
+                            <span class="kpi-label">Total Submissions</span>
+                            <span class="kpi-icon">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                                    <polyline points="14 2 14 8 20 8"/>
+                                </svg>
+                            </span>
+                        </div>
+                        <div id="kpiTotal" class="kpi-value">0</div>
+                        <div class="kpi-footer">
+                            <span>Accepted + rejected attempts</span>
+                            <span class="pill pill-blue">/statistics</span>
+                        </div>
+                    </div>
+
+                    <div class="kpi-card">
+                        <div class="kpi-top">
+                            <span class="kpi-label">Accepted Records</span>
+                            <span class="kpi-icon green">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+                                    <polyline points="22 4 12 14.01 9 11.01"/>
+                                </svg>
+                            </span>
+                        </div>
+                        <div id="kpiAccepted" class="kpi-value">0</div>
+                        <div class="kpi-footer">
+                            <span>Unique validated students</span>
+                            <span id="kpiAcceptanceRate" class="pill pill-green">0.0%</span>
+                        </div>
+                    </div>
+
+                    <div class="kpi-card">
+                        <div class="kpi-top">
+                            <span class="kpi-label">Rejected Duplicates</span>
+                            <span class="kpi-icon red">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <circle cx="12" cy="12" r="10"/>
+                                    <line x1="15" y1="9" x2="9" y2="15"/>
+                                    <line x1="9" y1="9" x2="15" y2="15"/>
+                                </svg>
+                            </span>
+                        </div>
+                        <div id="kpiRejected" class="kpi-value">0</div>
+                        <div class="kpi-footer">
+                            <span>Blocked redundant entries</span>
+                            <span id="kpiRejectionRate" class="pill pill-red">0.0%</span>
+                        </div>
+                    </div>
+
+                    <div class="kpi-card">
+                        <div class="kpi-top">
+                            <span class="kpi-label">Email Domains</span>
+                            <span class="kpi-icon amber">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <circle cx="12" cy="12" r="10"/>
+                                    <line x1="2" y1="12" x2="22" y2="12"/>
+                                    <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+                                </svg>
+                            </span>
+                        </div>
+                        <div id="kpiDomains" class="kpi-value">0</div>
+                        <div class="kpi-footer">
+                            <span>Distinct domains in students</span>
+                            <span class="pill pill-neutral">Derived</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Submission Integrity Health Bar -->
+                <div class="panel panel-spaced">
+                    <div class="panel-header">
+                        <div class="panel-title">
+                            <h3>Validation Integrity Ratio</h3>
+                            <p>Proportion of accepted unique records versus blocked duplicate submissions</p>
+                        </div>
+                        <button class="btn btn-secondary btn-sm" type="button" data-nav="analytics">Open Analytics &rarr;</button>
+                    </div>
+                    <div class="panel-body">
+                        <div class="health-bar-track" aria-label="Accepted vs rejected ratio">
+                            <div id="overviewBarAccepted" class="health-bar-accepted" style="width: 0%;"></div>
+                            <div id="overviewBarRejected" class="health-bar-rejected" style="width: 0%;"></div>
+                        </div>
+                        <div id="overviewHealthLegend" class="health-legend"></div>
+                    </div>
+                </div>
+
+                <!-- Recent Activity Previews -->
+                <div class="grid-2">
+                    <div class="panel">
+                        <div class="panel-header">
+                            <div class="panel-title">
+                                <h3>Accepted Students Preview</h3>
+                                <p>Latest records stored in SQLite</p>
+                            </div>
+                            <button class="btn btn-ghost btn-sm" type="button" data-nav="students">View All &rarr;</button>
+                        </div>
+                        <div id="overviewStudentsBody"></div>
+                    </div>
+
+                    <div class="panel">
+                        <div class="panel-header">
+                            <div class="panel-title">
+                                <h3>Recent Rejection Events</h3>
+                                <p>Most recent duplicate attempts blocked</p>
+                            </div>
+                            <button class="btn btn-ghost btn-sm" type="button" data-nav="rejections">View All &rarr;</button>
+                        </div>
+                        <div id="overviewRejectionsBody"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- VIEW 2: ANALYTICS -->
+            <section id="view-analytics" class="view-section">
+                <div class="grid-2">
+                    <div class="panel">
+                        <div class="panel-header">
+                            <div class="panel-title">
+                                <h3>Submission Outcome Breakdown</h3>
+                                <p>Calculated from /statistics</p>
+                            </div>
+                        </div>
+                        <div class="panel-body" id="analyticsOutcomeChart"></div>
+                    </div>
+
+                    <div class="panel">
+                        <div class="panel-header">
+                            <div class="panel-title">
+                                <h3>Rejection Reasons Distribution</h3>
+                                <p>Grouped from /rejections reason field</p>
+                            </div>
+                        </div>
+                        <div class="panel-body" id="analyticsReasonChart"></div>
+                    </div>
+                </div>
+
+                <div class="grid-2">
+                    <div class="panel">
+                        <div class="panel-header">
+                            <div class="panel-title">
+                                <h3>Accepted Email Domains</h3>
+                                <p>Domain breakdown across validated student records</p>
+                            </div>
+                        </div>
+                        <div class="panel-body" id="analyticsDomainChart"></div>
+                    </div>
+
+                    <div class="panel">
+                        <div class="panel-header">
+                            <div class="panel-title">
+                                <h3>Rejection Activity by Date</h3>
+                                <p>Daily rejection counts parsed from rejected_at timestamps</p>
+                            </div>
+                        </div>
+                        <div class="panel-body" id="analyticsTimelineChart"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- VIEW 3: STUDENT RECORDS -->
+            <section id="view-students" class="view-section">
+                <div class="panel">
+                    <div class="panel-header">
+                        <div class="panel-title">
+                            <h3>Accepted Student Directory</h3>
+                            <p>Validated, deduplicated records returned by GET /students</p>
+                        </div>
+                        <div class="toolbar-right">
+                            <button id="exportStudentsBtn" class="btn btn-secondary btn-sm" type="button">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                                    <polyline points="7 10 12 15 17 10"/>
+                                    <line x1="12" y1="15" x2="12" y2="3"/>
+                                </svg>
+                                Export CSV
+                            </button>
+                            <button class="btn btn-primary btn-sm" type="button" data-nav="add-student">+ Add Student</button>
+                        </div>
+                    </div>
+
+                    <div class="toolbar">
+                        <div class="toolbar-controls">
+                            <div class="search-box">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                                    <circle cx="11" cy="11" r="8"/>
+                                    <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                                </svg>
+                                <input id="studentSearchInput" class="search-input" type="text" placeholder="Search ID, name, or email..." aria-label="Search student records">
+                                <button id="studentSearchClear" class="search-clear-btn" type="button" aria-label="Clear student search">&times;</button>
+                            </div>
+
+                            <select id="studentDomainFilter" class="filter-select" aria-label="Filter by email domain">
+                                <option value="all">All Domains</option>
+                            </select>
+
+                            <select id="studentSortSelect" class="filter-select" aria-label="Sort student records">
+                                <option value="id-asc">Student ID (Asc)</option>
+                                <option value="id-desc">Student ID (Desc)</option>
+                                <option value="name-asc">Name (A &ndash; Z)</option>
+                                <option value="name-desc">Name (Z &ndash; A)</option>
+                                <option value="email-asc">Email (A &ndash; Z)</option>
+                            </select>
+                        </div>
+
+                        <span id="studentResultCount" class="result-count">0 records</span>
+                    </div>
+
+                    <div id="studentsTableContainer" class="table-wrap"></div>
+                </div>
+            </section>
+
+            <!-- VIEW 4: ADD STUDENT -->
+            <section id="view-add-student" class="view-section">
+                <div class="grid-form">
+                    <div class="panel">
+                        <div class="panel-header">
+                            <div class="panel-title">
+                                <h3>Validate &amp; Add Student Record</h3>
+                                <p>Submits JSON payload to POST /students for validation and duplicate checks</p>
+                            </div>
+                        </div>
+                        <div class="panel-body">
+                            <form id="studentForm" class="form-stack" novalidate>
+                                <div class="form-group">
+                                    <label for="studentIdInput">Student ID</label>
+                                    <input id="studentIdInput" class="form-control" type="number" min="1" step="1" placeholder="e.g. 115" required>
+                                    <div class="form-hint">Must be a unique positive integer greater than 0.</div>
+                                </div>
+
+                                <div class="form-group">
+                                    <label for="studentNameInput">Student Name</label>
+                                    <input id="studentNameInput" class="form-control" type="text" placeholder="e.g. Priya Sharma" required>
+                                    <div class="form-hint">Leading and trailing whitespace is automatically trimmed.</div>
+                                </div>
+
+                                <div class="form-group">
+                                    <label for="studentEmailInput">Email Address</label>
+                                    <input id="studentEmailInput" class="form-control" type="email" placeholder="e.g. priya.sharma@gmail.com" required>
+                                    <div class="form-hint">Validated for standard email format and checked case-insensitively.</div>
+                                </div>
+
+                                <div id="formFeedback" class="form-feedback" role="status"></div>
+
+                                <div class="form-actions">
+                                    <button id="submitStudentBtn" class="btn btn-primary" type="submit">Validate &amp; Add Student</button>
+                                    <button id="resetFormBtn" class="btn btn-secondary" type="button">Reset Form</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+
+                    <div class="panel">
+                        <div class="panel-header">
+                            <div class="panel-title">
+                                <h3>Backend Validation Rules</h3>
+                                <p>Enforced by FastAPI &amp; SQLite constraints</p>
+                            </div>
+                        </div>
+                        <div class="panel-body">
+                            <ul class="rule-list">
+                                <li class="rule-item">
+                                    <span class="rule-dot">1</span>
+                                    <div><strong>Positive Student ID:</strong> IDs must be integers &gt; 0. Existing IDs are rejected with HTTP 409 (<code>Duplicate Student ID</code>).</div>
+                                </li>
+                                <li class="rule-item">
+                                    <span class="rule-dot">2</span>
+                                    <div><strong>Non-empty Name:</strong> Blank or whitespace-only names fail schema validation (HTTP 422).</div>
+                                </li>
+                                <li class="rule-item">
+                                    <span class="rule-dot">3</span>
+                                    <div><strong>Unique Email (NOCASE):</strong> Emails are normalized to lowercase and checked case-insensitively. Duplicates return HTTP 409 (<code>Duplicate Email</code>).</div>
+                                </li>
+                                <li class="rule-item">
+                                    <span class="rule-dot">4</span>
+                                    <div><strong>Automatic Audit Logging:</strong> Duplicate ID or email attempts are logged automatically to <code>rejected_records</code> with a timestamp.</div>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- VIEW 5: REJECTION LOGS -->
+            <section id="view-rejections" class="view-section">
+                <div class="panel">
+                    <div class="panel-header">
+                        <div class="panel-title">
+                            <h3>Duplicate &amp; Rejection Audit Logs</h3>
+                            <p>Historical blocked submissions returned by GET /rejections</p>
+                        </div>
+                        <div class="toolbar-right">
+                            <button id="exportRejectionsBtn" class="btn btn-secondary btn-sm" type="button">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                                    <polyline points="7 10 12 15 17 10"/>
+                                    <line x1="12" y1="15" x2="12" y2="3"/>
+                                </svg>
+                                Export CSV
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="toolbar">
+                        <div class="toolbar-controls">
+                            <div class="search-box">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                                    <circle cx="11" cy="11" r="8"/>
+                                    <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                                </svg>
+                                <input id="rejectionSearchInput" class="search-input" type="text" placeholder="Search ID, email, or reason..." aria-label="Search rejection logs">
+                                <button id="rejectionSearchClear" class="search-clear-btn" type="button" aria-label="Clear rejection search">&times;</button>
+                            </div>
+
+                            <select id="rejectionReasonFilter" class="filter-select" aria-label="Filter by rejection reason">
+                                <option value="all">All Reasons</option>
+                            </select>
+                        </div>
+
+                        <span id="rejectionResultCount" class="result-count">0 logs</span>
+                    </div>
+
+                    <div id="rejectionsTableContainer" class="table-wrap"></div>
+                </div>
+            </section>
+        </main>
+
+        <footer>
+            <span>DataGuard &middot; Data Redundancy Removal and Validation System</span>
+            <span>Local FastAPI + SQLite Dashboard</span>
+        </footer>
+    </div>
+</div>
+
+<!-- Student Record Detail Modal -->
+<div id="studentModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-card">
+        <div class="modal-header">
+            <h3 id="modalTitle">Student Record Details</h3>
+            <button id="closeModalBtn" class="btn btn-ghost btn-sm" type="button" aria-label="Close modal">&times;</button>
+        </div>
+        <div id="modalBody" class="modal-body"></div>
+        <div class="modal-footer">
+            <button id="modalDoneBtn" class="btn btn-secondary btn-sm" type="button">Close</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    (function () {
+        "use strict";
+
+        const VIEW_META = {
+            "overview": {
+                title: "Overview",
+                subtitle: "Real-time data validation metrics and recent activity"
+            },
+            "analytics": {
+                title: "Analytics",
+                subtitle: "Breakdowns derived directly from accepted records and rejection logs"
+            },
+            "students": {
+                title: "Student Records",
+                subtitle: "Search, filter, sort, inspect, and export validated student records"
+            },
+            "add-student": {
+                title: "Add Student",
+                subtitle: "Submit a new student record for validation and duplicate detection"
+            },
+            "rejections": {
+                title: "Rejection Logs",
+                subtitle: "Audit trail of duplicate submissions blocked by DataGuard"
+            }
+        };
+
+        const state = {
+            activeView: "overview",
+            loading: true,
+            submitting: false,
+            error: null,
+            lastSyncedAt: null,
+            statistics: {
+                accepted_records: 0,
+                rejected_records: 0,
+                total_submissions: 0
+            },
+            students: [],
+            rejections: [],
+            studentFilters: {
+                search: "",
+                domain: "all",
+                sort: "id-asc"
+            },
+            rejectionFilters: {
+                search: "",
+                reason: "all"
+            }
+        };
+
+        // DOM References
+        const els = {
+            sidebar: document.getElementById("sidebar"),
+            sidebarBackdrop: document.getElementById("sidebarBackdrop"),
+            mobileMenuBtn: document.getElementById("mobileMenuBtn"),
+            sidebarCloseBtn: document.getElementById("sidebarCloseBtn"),
+            navItems: Array.from(document.querySelectorAll(".nav-item[data-view]")),
+            views: Array.from(document.querySelectorAll(".view-section")),
+
+            pageTitle: document.getElementById("pageTitle"),
+            pageSubtitle: document.getElementById("pageSubtitle"),
+            lastSyncedLabel: document.getElementById("lastSyncedLabel"),
+            quickAddBtn: document.getElementById("quickAddBtn"),
+            refreshBtn: document.getElementById("refreshBtn"),
+            refreshIcon: document.getElementById("refreshIcon"),
+            refreshBtnText: document.getElementById("refreshBtnText"),
+
+            apiStatusDot: document.getElementById("apiStatusDot"),
+            apiStatusText: document.getElementById("apiStatusText"),
+            navBadgeStudents: document.getElementById("navBadgeStudents"),
+            navBadgeRejections: document.getElementById("navBadgeRejections"),
+
+            globalErrorBanner: document.getElementById("globalErrorBanner"),
+            globalErrorMessage: document.getElementById("globalErrorMessage"),
+            retryFetchBtn: document.getElementById("retryFetchBtn"),
+            dismissErrorBtn: document.getElementById("dismissErrorBtn"),
+
+            // Overview
+            kpiTotal: document.getElementById("kpiTotal"),
+            kpiAccepted: document.getElementById("kpiAccepted"),
+            kpiRejected: document.getElementById("kpiRejected"),
+            kpiDomains: document.getElementById("kpiDomains"),
+            kpiAcceptanceRate: document.getElementById("kpiAcceptanceRate"),
+            kpiRejectionRate: document.getElementById("kpiRejectionRate"),
+            overviewBarAccepted: document.getElementById("overviewBarAccepted"),
+            overviewBarRejected: document.getElementById("overviewBarRejected"),
+            overviewHealthLegend: document.getElementById("overviewHealthLegend"),
+            overviewStudentsBody: document.getElementById("overviewStudentsBody"),
+            overviewRejectionsBody: document.getElementById("overviewRejectionsBody"),
+
+            // Analytics
+            analyticsOutcomeChart: document.getElementById("analyticsOutcomeChart"),
+            analyticsReasonChart: document.getElementById("analyticsReasonChart"),
+            analyticsDomainChart: document.getElementById("analyticsDomainChart"),
+            analyticsTimelineChart: document.getElementById("analyticsTimelineChart"),
+
+            // Students
+            studentSearchInput: document.getElementById("studentSearchInput"),
+            studentSearchClear: document.getElementById("studentSearchClear"),
+            studentDomainFilter: document.getElementById("studentDomainFilter"),
+            studentSortSelect: document.getElementById("studentSortSelect"),
+            studentResultCount: document.getElementById("studentResultCount"),
+            studentsTableContainer: document.getElementById("studentsTableContainer"),
+            exportStudentsBtn: document.getElementById("exportStudentsBtn"),
+
+            // Add Student Form
+            studentForm: document.getElementById("studentForm"),
+            studentIdInput: document.getElementById("studentIdInput"),
+            studentNameInput: document.getElementById("studentNameInput"),
+            studentEmailInput: document.getElementById("studentEmailInput"),
+            formFeedback: document.getElementById("formFeedback"),
+            submitStudentBtn: document.getElementById("submitStudentBtn"),
+            resetFormBtn: document.getElementById("resetFormBtn"),
+
+            // Rejections
+            rejectionSearchInput: document.getElementById("rejectionSearchInput"),
+            rejectionSearchClear: document.getElementById("rejectionSearchClear"),
+            rejectionReasonFilter: document.getElementById("rejectionReasonFilter"),
+            rejectionResultCount: document.getElementById("rejectionResultCount"),
+            rejectionsTableContainer: document.getElementById("rejectionsTableContainer"),
+            exportRejectionsBtn: document.getElementById("exportRejectionsBtn"),
+
+            // Modal
+            studentModal: document.getElementById("studentModal"),
+            modalBody: document.getElementById("modalBody"),
+            closeModalBtn: document.getElementById("closeModalBtn"),
+            modalDoneBtn: document.getElementById("modalDoneBtn")
+        };
+
+        // Helpers
+        function escapeHTML(value) {
+            return String(value ?? "").replace(/[&<>"']/g, function (char) {
+                return {
+                    "&": "&amp;",
+                    "<": "&lt;",
+                    ">": "&gt;",
+                    '"': "&quot;",
+                    "'": "&#039;"
+                }[char];
+            });
+        }
+
+        function extractDomain(email) {
+            const parts = String(email || "").trim().toLowerCase().split("@");
+            return parts.length === 2 && parts[1] ? parts[1] : "unknown";
+        }
+
+        function getInitials(name) {
+            const words = String(name || "").trim().split(/\s+/).filter(Boolean);
+            if (words.length === 0) return "?";
+            if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
+            return (words[0][0] + words[words.length - 1][0]).toUpperCase();
+        }
+
+        function formatPercent(part, total) {
+            if (!total || total <= 0) return "0.0%";
+            return ((part / total) * 100).toFixed(1) + "%";
+        }
+
+        function formatTimestamp(ts) {
+            if (!ts) return "—";
+            const isoCandidate = String(ts).includes("T") ? String(ts) : String(ts).replace(" ", "T") + "Z";
+            const parsed = new Date(isoCandidate);
+            if (Number.isNaN(parsed.getTime())) return String(ts);
+            return parsed.toLocaleString(undefined, {
+                year: "numeric",
+                month: "short",
+                day: "2-digit",
+                hour: "2-digit",
+                minute: "2-digit"
+            });
+        }
+
+        function extractDateKey(ts) {
+            if (!ts) return "Unknown";
+            const match = String(ts).match(/^\d{4}-\d{2}-\d{2}/);
+            return match ? match[0] : "Unknown";
+        }
+
+        function getReasonBadgeClass(reason) {
+            const text = String(reason || "").toLowerCase();
+            if (text.includes("id")) return "pill-red";
+            if (text.includes("email")) return "pill-amber";
+            return "pill-neutral";
+        }
+
+        function formatErrorDetail(detail) {
+            if (typeof detail === "string") return detail;
+            if (Array.isArray(detail)) {
+                return detail.map(function (item) {
+                    if (item && typeof item === "object") {
+                        const loc = Array.isArray(item.loc) ? item.loc.slice(1).join(".") : "field";
+                        return (loc ? loc + ": " : "") + (item.msg || "Invalid value");
+                    }
+                    return String(item);
+                }).join(" | ");
+            }
+            if (detail && typeof detail === "object") {
+                return detail.message || JSON.stringify(detail);
+            }
+            return "Request failed.";
+        }
+
+        function exportToCSV(filename, headers, rows) {
+            const escapeCell = function (cell) {
+                const str = String(cell ?? "");
+                return '"' + str.replace(/"/g, '""') + '"';
+            };
+            const lines = [headers.map(escapeCell).join(",")];
+            rows.forEach(function (row) {
+                lines.push(row.map(escapeCell).join(","));
+            });
+            const blob = new Blob(["\uFEFF" + lines.join("\r\n")], { type: "text/csv;charset=utf-8;" });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.href = url;
+            link.download = filename;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+        }
+
+        function getTodaySlug() {
+            return new Date().toISOString().slice(0, 10);
+        }
+
+        // Navigation & Mobile Drawer
+        function setActiveView(viewId) {
+            if (!VIEW_META[viewId]) return;
+            state.activeView = viewId;
+
+            els.navItems.forEach(function (btn) {
+                btn.classList.toggle("active", btn.dataset.view === viewId);
+            });
+
+            els.views.forEach(function (section) {
+                section.classList.toggle("active", section.id === "view-" + viewId);
+            });
+
+            els.pageTitle.textContent = VIEW_META[viewId].title;
+            els.pageSubtitle.textContent = VIEW_META[viewId].subtitle;
+            closeMobileSidebar();
+        }
+
+        function openMobileSidebar() {
+            els.sidebar.classList.add("open");
+            els.sidebarBackdrop.classList.add("open");
+        }
+
+        function closeMobileSidebar() {
+            els.sidebar.classList.remove("open");
+            els.sidebarBackdrop.classList.remove("open");
+        }
+
+        // Filtering & Sorting
+        function getFilteredStudents() {
+            const q = state.studentFilters.search.trim().toLowerCase();
+            const domain = state.studentFilters.domain;
+            const sort = state.studentFilters.sort;
+
+            const filtered = state.students.filter(function (student) {
+                const matchesDomain = domain === "all" || extractDomain(student.email) === domain;
+                if (!matchesDomain) return false;
+                if (!q) return true;
+                return (
+                    String(student.student_id).toLowerCase().includes(q) ||
+                    String(student.name || "").toLowerCase().includes(q) ||
+                    String(student.email || "").toLowerCase().includes(q)
+                );
+            });
+
+            filtered.sort(function (a, b) {
+                switch (sort) {
+                    case "id-desc":
+                        return Number(b.student_id) - Number(a.student_id);
+                    case "name-asc":
+                        return String(a.name || "").localeCompare(String(b.name || ""));
+                    case "name-desc":
+                        return String(b.name || "").localeCompare(String(a.name || ""));
+                    case "email-asc":
+                        return String(a.email || "").localeCompare(String(b.email || ""));
+                    case "id-asc":
+                    default:
+                        return Number(a.student_id) - Number(b.student_id);
+                }
+            });
+
+            return filtered;
+        }
+
+        function getFilteredRejections() {
+            const q = state.rejectionFilters.search.trim().toLowerCase();
+            const reason = state.rejectionFilters.reason;
+
+            return state.rejections.filter(function (record) {
+                const matchesReason = reason === "all" || record.reason === reason;
+                if (!matchesReason) return false;
+                if (!q) return true;
+                return (
+                    String(record.id || "").toLowerCase().includes(q) ||
+                    String(record.student_id ?? "").toLowerCase().includes(q) ||
+                    String(record.email || "").toLowerCase().includes(q) ||
+                    String(record.reason || "").toLowerCase().includes(q) ||
+                    String(record.rejected_at || "").toLowerCase().includes(q)
+                );
+            });
+        }
+
+        // Skeleton HTML
+        function renderTableSkeleton(cols, rows) {
+            let body = "";
+            for (let r = 0; r < rows; r++) {
+                let cells = "";
+                for (let c = 0; c < cols; c++) {
+                    cells += '<td><span class="skeleton"></span></td>';
+                }
+                body += "<tr>" + cells + "</tr>";
+            }
+            return "<table><tbody>" + body + "</tbody></table>";
+        }
+
+        function renderEmptyState(title, description, actionHtml) {
+            return (
+                '<div class="empty-state">' +
+                    '<div class="empty-state-icon">' +
+                        '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
+                            '<circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>' +
+                        "</svg>" +
+                    "</div>" +
+                    "<h4>" + escapeHTML(title) + "</h4>" +
+                    "<p>" + escapeHTML(description) + "</p>" +
+                    (actionHtml || "") +
+                "</div>"
+            );
+        }
+
+        // Render: Status & Badges
+        function renderStatusAndBadges() {
+            els.navBadgeStudents.textContent = state.students.length;
+            els.navBadgeRejections.textContent = state.rejections.length;
+
+            if (state.error) {
+                els.apiStatusDot.className = "status-dot error";
+                els.apiStatusText.textContent = "API Error";
+                els.globalErrorMessage.textContent = state.error;
+                els.globalErrorBanner.classList.add("visible");
+            } else if (state.loading) {
+                els.apiStatusDot.className = "status-dot";
+                els.apiStatusText.textContent = "Syncing API...";
+                els.globalErrorBanner.classList.remove("visible");
+            } else {
+                els.apiStatusDot.className = "status-dot connected";
+                els.apiStatusText.textContent = "Local API Connected";
+                els.globalErrorBanner.classList.remove("visible");
+            }
+
+            if (state.lastSyncedAt) {
+                els.lastSyncedLabel.textContent = "Synced " + state.lastSyncedAt.toLocaleTimeString([], {
+                    hour: "2-digit",
+                    minute: "2-digit",
+                    second: "2-digit"
+                });
+            } else if (state.error) {
+                els.lastSyncedLabel.textContent = "Sync failed";
+            } else {
+                els.lastSyncedLabel.textContent = "Syncing...";
+            }
+
+            els.refreshBtn.disabled = state.loading;
+            els.refreshIcon.classList.toggle("spin", state.loading);
+            els.refreshBtnText.textContent = state.loading ? "Syncing..." : "Refresh";
+        }
+
+        // Render: Overview
+        function renderOverview() {
+            const total = Number(state.statistics.total_submissions) || 0;
+            const accepted = Number(state.statistics.accepted_records) || 0;
+            const rejected = Number(state.statistics.rejected_records) || 0;
+
+            const domains = new Set(state.students.map(function (s) {
+                return extractDomain(s.email);
+            }));
+
+            els.kpiTotal.textContent = total;
+            els.kpiAccepted.textContent = accepted;
+            els.kpiRejected.textContent = rejected;
+            els.kpiDomains.textContent = domains.size;
+
+            const accPct = total > 0 ? (accepted / total) * 100 : 0;
+            const rejPct = total > 0 ? (rejected / total) * 100 : 0;
+
+            els.kpiAcceptanceRate.textContent = formatPercent(accepted, total);
+            els.kpiRejectionRate.textContent = formatPercent(rejected, total);
+            els.overviewBarAccepted.style.width = accPct.toFixed(2) + "%";
+            els.overviewBarRejected.style.width = rejPct.toFixed(2) + "%";
+
+            els.overviewHealthLegend.innerHTML =
+                '<span class="legend-item"><span class="legend-swatch" style="background: var(--success);"></span>Accepted: <strong>' + accepted + "</strong> (" + formatPercent(accepted, total) + ")</span>" +
+                '<span class="legend-item"><span class="legend-swatch" style="background: var(--danger);"></span>Rejected: <strong>' + rejected + "</strong> (" + formatPercent(rejected, total) + ")</span>" +
+                '<span class="legend-item"><span class="legend-swatch" style="background: #94a3b8;"></span>Total Processed: <strong>' + total + "</strong></span>";
+
+            if (state.loading && state.students.length === 0) {
+                els.overviewStudentsBody.innerHTML = renderTableSkeleton(3, 3);
+                els.overviewRejectionsBody.innerHTML = renderTableSkeleton(3, 3);
+                return;
+            }
+
+            // Accepted Preview (up to 5 most recent / highest IDs)
+            if (state.students.length === 0) {
+                els.overviewStudentsBody.innerHTML = renderEmptyState(
+                    "No accepted students yet",
+                    "Add a student record to see validated entries here.",
+                    '<button class="btn btn-primary btn-sm" type="button" data-nav="add-student">Add First Student</button>'
+                );
+            } else {
+                const previewStudents = state.students.slice(-5).reverse();
+                els.overviewStudentsBody.innerHTML =
+                    '<div class="table-wrap"><table><thead><tr><th>ID</th><th>Name</th><th>Email</th></tr></thead><tbody>' +
+                    previewStudents.map(function (s) {
+                        return (
+                            "<tr>" +
+                                '<td class="mono">#' + escapeHTML(s.student_id) + "</td>" +
+                                "<td><strong>" + escapeHTML(s.name) + "</strong></td>" +
+                                '<td class="mono">' + escapeHTML(s.email) + "</td>" +
+                            "</tr>"
+                        );
+                    }).join("") +
+                    "</tbody></table></div>";
+            }
+
+            // Rejections Preview (top 5, already ordered newest first)
+            if (state.rejections.length === 0) {
+                els.overviewRejectionsBody.innerHTML = renderEmptyState(
+                    "No rejections logged",
+                    "Duplicate Student ID or Email attempts will appear here automatically."
+                );
+            } else {
+                const previewRej = state.rejections.slice(0, 5);
+                els.overviewRejectionsBody.innerHTML =
+                    '<div class="table-wrap"><table><thead><tr><th>ID</th><th>Email</th><th>Reason</th></tr></thead><tbody>' +
+                    previewRej.map(function (r) {
+                        return (
+                            "<tr>" +
+                                '<td class="mono">' + (r.student_id != null ? "#" + escapeHTML(r.student_id) : "—") + "</td>" +
+                                '<td class="mono">' + escapeHTML(r.email || "—") + "</td>" +
+                                '<td><span class="pill ' + getReasonBadgeClass(r.reason) + '">' + escapeHTML(r.reason) + "</span></td>" +
+                            "</tr>"
+                        );
+                    }).join("") +
+                    "</tbody></table></div>";
+            }
+        }
+
+        // Render: Analytics (SVG + Bar Charts using 100% real data)
+        function renderHorizontalBars(items, colorPalette) {
+            const maxVal = items.reduce(function (max, item) {
+                return Math.max(max, item.count);
+            }, 0);
+            const sumVal = items.reduce(function (sum, item) {
+                return sum + item.count;
+            }, 0);
+
+            return (
+                '<div class="bar-chart-list">' +
+                items.map(function (item, index) {
+                    const widthPct = maxVal > 0 ? (item.count / maxVal) * 100 : 0;
+                    const sharePct = formatPercent(item.count, sumVal);
+                    const color = colorPalette[index % colorPalette.length];
+                    return (
+                        "<div>" +
+                            '<div class="bar-row-meta">' +
+                                '<span class="bar-row-label">' + escapeHTML(item.label) + "</span>" +
+                                '<span class="bar-row-value">' + item.count + " (" + sharePct + ")</span>" +
+                            "</div>" +
+                            '<div class="bar-track">' +
+                                '<div class="bar-fill" style="width:' + widthPct.toFixed(1) + "%; background:" + color + ';"></div>' +
+                            "</div>" +
+                        "</div>"
+                    );
+                }).join("") +
+                "</div>"
+            );
+        }
+
+        function renderAnalytics() {
+            const total = Number(state.statistics.total_submissions) || 0;
+            const accepted = Number(state.statistics.accepted_records) || 0;
+            const rejected = Number(state.statistics.rejected_records) || 0;
+
+            // 1. Outcome Donut
+            if (total === 0) {
+                els.analyticsOutcomeChart.innerHTML = renderEmptyState(
+                    "No submission data yet",
+                    "Submit student records to populate acceptance vs. rejection analytics."
+                );
+            } else {
+                const radius = 64;
+                const circumference = 2 * Math.PI * radius;
+                const accLen = (accepted / total) * circumference;
+                const rejLen = (rejected / total) * circumference;
+
+                els.analyticsOutcomeChart.innerHTML =
+                    '<div class="donut-layout">' +
+                        '<div class="donut-wrap">' +
+                            '<svg width="170" height="170" viewBox="0 0 170 170" role="img" aria-label="Accepted versus rejected submissions">' +
+                                '<circle cx="85" cy="85" r="' + radius + '" fill="none" stroke="#e2e8f0" stroke-width="20"></circle>' +
+                                '<circle cx="85" cy="85" r="' + radius + '" fill="none" stroke="#dc2626" stroke-width="20" stroke-dasharray="' + rejLen.toFixed(2) + " " + circumference.toFixed(2) + '" stroke-dashoffset="-' + accLen.toFixed(2) + '" transform="rotate(-90 85 85)"></circle>' +
+                                '<circle cx="85" cy="85" r="' + radius + '" fill="none" stroke="#16a34a" stroke-width="20" stroke-dasharray="' + accLen.toFixed(2) + " " + circumference.toFixed(2) + '" transform="rotate(-90 85 85)"></circle>' +
+                            "</svg>" +
+                            '<div class="donut-center">' +
+                                "<strong>" + total + "</strong>" +
+                                "<span>Submissions</span>" +
+                            "</div>" +
+                        "</div>" +
+                        '<div class="donut-legend">' +
+                            '<div class="donut-legend-row">' +
+                                '<span class="legend-item"><span class="legend-swatch" style="background:#16a34a;"></span>Accepted</span>' +
+                                '<strong class="mono">' + accepted + " (" + formatPercent(accepted, total) + ")</strong>" +
+                            "</div>" +
+                            '<div class="donut-legend-row">' +
+                                '<span class="legend-item"><span class="legend-swatch" style="background:#dc2626;"></span>Rejected</span>' +
+                                '<strong class="mono">' + rejected + " (" + formatPercent(rejected, total) + ")</strong>" +
+                            "</div>" +
+                        "</div>" +
+                    "</div>";
+            }
+
+            // 2. Rejection Reasons
+            if (state.rejections.length === 0) {
+                els.analyticsReasonChart.innerHTML = renderEmptyState(
+                    "No rejection events",
+                    "Reason distribution will appear once duplicate attempts are recorded."
+                );
+            } else {
+                const reasonCounts = {};
+                state.rejections.forEach(function (r) {
+                    const key = r.reason || "Unknown";
+                    reasonCounts[key] = (reasonCounts[key] || 0) + 1;
+                });
+                const reasonItems = Object.keys(reasonCounts).map(function (k) {
+                    return { label: k, count: reasonCounts[k] };
+                }).sort(function (a, b) {
+                    return b.count - a.count;
+                });
+                els.analyticsReasonChart.innerHTML = renderHorizontalBars(reasonItems, ["#dc2626", "#d97706", "#2563eb", "#64748b"]);
+            }
+
+            // 3. Email Domains
+            if (state.students.length === 0) {
+                els.analyticsDomainChart.innerHTML = renderEmptyState(
+                    "No student records",
+                    "Domain breakdown is computed from validated student email addresses."
+                );
+            } else {
+                const domainCounts = {};
+                state.students.forEach(function (s) {
+                    const d = extractDomain(s.email);
+                    domainCounts[d] = (domainCounts[d] || 0) + 1;
+                });
+                const sortedDomains = Object.keys(domainCounts).map(function (k) {
+                    return { label: k, count: domainCounts[k] };
+                }).sort(function (a, b) {
+                    return b.count - a.count;
+                });
+
+                let displayDomains = sortedDomains;
+                if (sortedDomains.length > 6) {
+                    const top5 = sortedDomains.slice(0, 5);
+                    const otherCount = sortedDomains.slice(5).reduce(function (acc, d) {
+                        return acc + d.count;
+                    }, 0);
+                    displayDomains = top5.concat([{ label: "Other domains", count: otherCount }]);
+                }
+                els.analyticsDomainChart.innerHTML = renderHorizontalBars(displayDomains, ["#2563eb", "#0ea5e9", "#16a34a", "#8b5cf6", "#f59e0b", "#64748b"]);
+            }
+
+            // 4. Rejection Timeline by Date (SVG Column Chart)
+            if (state.rejections.length === 0) {
+                els.analyticsTimelineChart.innerHTML = renderEmptyState(
+                    "No rejection timeline data",
+                    "Daily rejection counts from rejected_at timestamps will appear here."
+                );
+            } else {
+                const dateMap = {};
+                state.rejections.forEach(function (r) {
+                    const dateKey = extractDateKey(r.rejected_at);
+                    dateMap[dateKey] = (dateMap[dateKey] || 0) + 1;
+                });
+
+                const dates = Object.keys(dateMap).sort();
+                const recentDates = dates.slice(-8);
+                const maxCount = recentDates.reduce(function (m, d) {
+                    return Math.max(m, dateMap[d]);
+                }, 1);
+
+                const chartW = Math.max(360, recentDates.length * 76);
+                const chartH = 190;
+                const padTop = 26;
+                const padBottom = 34;
+                const plotH = chartH - padTop - padBottom;
+                const stepW = chartW / recentDates.length;
+                const barW = Math.min(40, stepW * 0.52);
+
+                const barsSvg = recentDates.map(function (dateKey, idx) {
+                    const count = dateMap[dateKey];
+                    const h = Math.max(6, (count / maxCount) * plotH);
+                    const x = idx * stepW + (stepW - barW) / 2;
+                    const y = padTop + plotH - h;
+                    const labelX = idx * stepW + stepW / 2;
+                    const shortLabel = dateKey.length === 10 ? dateKey.slice(5) : dateKey;
+
+                    return (
+                        '<rect x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + barW.toFixed(1) + '" height="' + h.toFixed(1) + '" rx="5" fill="#dc2626" opacity="0.88"></rect>' +
+                        '<text x="' + labelX.toFixed(1) + '" y="' + (y - 6).toFixed(1) + '" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a">' + count + "</text>" +
+                        '<text x="' + labelX.toFixed(1) + '" y="' + (chartH - 10) + '" text-anchor="middle" font-size="11" fill="#64748b">' + escapeHTML(shortLabel) + "</text>"
+                    );
+                }).join("");
+
+                els.analyticsTimelineChart.innerHTML =
+                    '<div class="timeline-svg-wrap">' +
+                        '<svg width="100%" viewBox="0 0 ' + chartW + " " + chartH + '" style="min-width:' + Math.min(chartW, 340) + 'px;" role="img" aria-label="Rejections grouped by date">' +
+                            '<line x1="8" y1="' + (padTop + plotH) + '" x2="' + (chartW - 8) + '" y2="' + (padTop + plotH) + '" stroke="#cbd5e1" stroke-width="1"></line>' +
+                            barsSvg +
+                        "</svg>" +
+                    "</div>";
+            }
+        }
+
+        // Render: Student Records Table & Dynamic Domain Filter
+        function syncStudentDomainOptions() {
+            const current = state.studentFilters.domain;
+            const domains = Array.from(new Set(state.students.map(function (s) {
+                return extractDomain(s.email);
+            }))).sort();
+
+            els.studentDomainFilter.innerHTML =
+                '<option value="all">All Domains (' + state.students.length + ")</option>" +
+                domains.map(function (d) {
+                    return '<option value="' + escapeHTML(d) + '">' + escapeHTML(d) + "</option>";
+                }).join("");
+
+            if (current !== "all" && domains.includes(current)) {
+                els.studentDomainFilter.value = current;
+            } else {
+                state.studentFilters.domain = "all";
+                els.studentDomainFilter.value = "all";
+            }
+        }
+
+        function renderStudentsView() {
+            syncStudentDomainOptions();
+            els.studentSearchClear.classList.toggle("visible", Boolean(state.studentFilters.search));
+
+            if (state.loading && state.students.length === 0) {
+                els.studentsTableContainer.innerHTML = renderTableSkeleton(4, 4);
+                els.studentResultCount.textContent = "Loading...";
+                return;
+            }
+
+            if (state.students.length === 0) {
+                els.studentResultCount.textContent = "0 records";
+                els.exportStudentsBtn.disabled = true;
+                els.studentsTableContainer.innerHTML = renderEmptyState(
+                    "No accepted student records yet",
+                    "Your SQLite students table is empty. Add a student record to get started.",
+                    '<button class="btn btn-primary btn-sm" type="button" data-nav="add-student">+ Add Student</button>'
+                );
+                return;
+            }
+
+            const filtered = getFilteredStudents();
+            els.studentResultCount.textContent = "Showing " + filtered.length + " of " + state.students.length + " records";
+            els.exportStudentsBtn.disabled = filtered.length === 0;
+
+            if (filtered.length === 0) {
+                els.studentsTableContainer.innerHTML = renderEmptyState(
+                    "No matching student records",
+                    "Try adjusting your search query or selected email domain filter.",
+                    '<button id="clearStudentFiltersBtn" class="btn btn-secondary btn-sm" type="button">Clear Filters</button>'
+                );
+                const clearBtn = document.getElementById("clearStudentFiltersBtn");
+                if (clearBtn) {
+                    clearBtn.addEventListener("click", function () {
+                        state.studentFilters.search = "";
+                        state.studentFilters.domain = "all";
+                        els.studentSearchInput.value = "";
+                        els.studentDomainFilter.value = "all";
+                        renderStudentsView();
+                    });
+                }
+                return;
+            }
+
+            const sortArrow = function (ascKey, descKey) {
+                if (state.studentFilters.sort === ascKey) return " &uarr;";
+                if (state.studentFilters.sort === descKey) return " &darr;";
+                return "";
+            };
+
+            els.studentsTableContainer.innerHTML =
+                "<table>" +
+                    "<thead>" +
+                        "<tr>" +
+                            '<th class="sortable" data-sort-col="id">Student ID' + sortArrow("id-asc", "id-desc") + "</th>" +
+                            '<th class="sortable" data-sort-col="name">Name' + sortArrow("name-asc", "name-desc") + "</th>" +
+                            '<th class="sortable" data-sort-col="email">Email' + sortArrow("email-asc", "email-asc") + "</th>" +
+                            "<th>Domain</th>" +
+                            "<th>Details</th>" +
+                        "</tr>" +
+                    "</thead>" +
+                    "<tbody>" +
+                        filtered.map(function (student) {
+                            const domain = extractDomain(student.email);
+                            return (
+                                "<tr>" +
+                                    '<td class="mono"><span class="pill pill-neutral">#' + escapeHTML(student.student_id) + "</span></td>" +
+                                    "<td>" +
+                                        '<div class="student-cell">' +
+                                            '<span class="avatar">' + escapeHTML(getInitials(student.name)) + "</span>" +
+                                            "<strong>" + escapeHTML(student.name) + "</strong>" +
+                                        "</div>" +
+                                    "</td>" +
+                                    '<td class="mono">' + escapeHTML(student.email) + "</td>" +
+                                    '<td><span class="pill pill-blue">' + escapeHTML(domain) + "</span></td>" +
+                                    '<td><button class="btn btn-ghost btn-sm view-student-btn" type="button" data-student-id="' + escapeHTML(student.student_id) + '">Inspect</button></td>' +
+                                "</tr>"
+                            );
+                        }).join("") +
+                    "</tbody>" +
+                "</table>";
+
+            // Attach header sort handlers
+            els.studentsTableContainer.querySelectorAll("th.sortable").forEach(function (th) {
+                th.addEventListener("click", function () {
+                    const col = th.dataset.sortCol;
+                    if (col === "id") {
+                        state.studentFilters.sort = state.studentFilters.sort === "id-asc" ? "id-desc" : "id-asc";
+                    } else if (col === "name") {
+                        state.studentFilters.sort = state.studentFilters.sort === "name-asc" ? "name-desc" : "name-asc";
+                    } else if (col === "email") {
+                        state.studentFilters.sort = "email-asc";
+                    }
+                    els.studentSortSelect.value = state.studentFilters.sort;
+                    renderStudentsView();
+                });
+            });
+
+            // Attach inspect modal handlers
+            els.studentsTableContainer.querySelectorAll(".view-student-btn").forEach(function (btn) {
+                btn.addEventListener("click", function () {
+                    const id = Number(btn.dataset.studentId);
+                    const student = state.students.find(function (s) {
+                        return Number(s.student_id) === id;
+                    });
+                    if (student) openStudentModal(student);
+                });
+            });
+        }
+
+        // Render: Rejection Logs Table & Dynamic Reason Filter
+        function syncRejectionReasonOptions() {
+            const current = state.rejectionFilters.reason;
+            const reasons = Array.from(new Set(state.rejections.map(function (r) {
+                return r.reason;
+            }).filter(Boolean))).sort();
+
+            els.rejectionReasonFilter.innerHTML =
+                '<option value="all">All Reasons (' + state.rejections.length + ")</option>" +
+                reasons.map(function (r) {
+                    return '<option value="' + escapeHTML(r) + '">' + escapeHTML(r) + "</option>";
+                }).join("");
+
+            if (current !== "all" && reasons.includes(current)) {
+                els.rejectionReasonFilter.value = current;
+            } else {
+                state.rejectionFilters.reason = "all";
+                els.rejectionReasonFilter.value = "all";
+            }
+        }
+
+        function renderRejectionsView() {
+            syncRejectionReasonOptions();
+            els.rejectionSearchClear.classList.toggle("visible", Boolean(state.rejectionFilters.search));
+
+            if (state.loading && state.rejections.length === 0) {
+                els.rejectionsTableContainer.innerHTML = renderTableSkeleton(5, 4);
+                els.rejectionResultCount.textContent = "Loading...";
+                return;
+            }
+
+            if (state.rejections.length === 0) {
+                els.rejectionResultCount.textContent = "0 logs";
+                els.exportRejectionsBtn.disabled = true;
+                els.rejectionsTableContainer.innerHTML = renderEmptyState(
+                    "No rejected records logged",
+                    "No duplicate submissions have been blocked yet."
+                );
+                return;
+            }
+
+            const filtered = getFilteredRejections();
+            els.rejectionResultCount.textContent = "Showing " + filtered.length + " of " + state.rejections.length + " logs";
+            els.exportRejectionsBtn.disabled = filtered.length === 0;
+
+            if (filtered.length === 0) {
+                els.rejectionsTableContainer.innerHTML = renderEmptyState(
+                    "No matching rejection logs",
+                    "Try clearing your search input or changing the selected reason filter.",
+                    '<button id="clearRejectionFiltersBtn" class="btn btn-secondary btn-sm" type="button">Clear Filters</button>'
+                );
+                const clearBtn = document.getElementById("clearRejectionFiltersBtn");
+                if (clearBtn) {
+                    clearBtn.addEventListener("click", function () {
+                        state.rejectionFilters.search = "";
+                        state.rejectionFilters.reason = "all";
+                        els.rejectionSearchInput.value = "";
+                        els.rejectionReasonFilter.value = "all";
+                        renderRejectionsView();
+                    });
+                }
+                return;
+            }
+
+            els.rejectionsTableContainer.innerHTML =
+                "<table>" +
+                    "<thead>" +
+                        "<tr>" +
+                            "<th>Log ID</th>" +
+                            "<th>Student ID</th>" +
+                            "<th>Attempted Email</th>" +
+                            "<th>Reason</th>" +
+                            "<th>Rejected At</th>" +
+                        "</tr>" +
+                    "</thead>" +
+                    "<tbody>" +
+                        filtered.map(function (record) {
+                            return (
+                                "<tr>" +
+                                    '<td class="mono">#' + escapeHTML(record.id) + "</td>" +
+                                    '<td class="mono">' + (record.student_id != null ? "#" + escapeHTML(record.student_id) : "—") + "</td>" +
+                                    '<td class="mono">' + escapeHTML(record.email || "—") + "</td>" +
+                                    '<td><span class="pill ' + getReasonBadgeClass(record.reason) + '">' + escapeHTML(record.reason) + "</span></td>" +
+                                    '<td class="mono" title="' + escapeHTML(record.rejected_at) + '">' + escapeHTML(formatTimestamp(record.rejected_at)) + "</td>" +
+                                "</tr>"
+                            );
+                        }).join("") +
+                    "</tbody>" +
+                "</table>";
+        }
+
+        function renderAll() {
+            renderStatusAndBadges();
+            renderOverview();
+            renderAnalytics();
+            renderStudentsView();
+            renderRejectionsView();
+        }
+
+        // Student Modal (Read-only inspection + cross-referenced real rejections)
+        function openStudentModal(student) {
+            const relatedRejections = state.rejections.filter(function (r) {
+                return (
+                    Number(r.student_id) === Number(student.student_id) ||
+                    String(r.email || "").toLowerCase() === String(student.email || "").toLowerCase()
+                );
+            });
+
+            els.modalBody.innerHTML =
+                '<div class="detail-grid">' +
+                    '<span class="detail-label">Student ID</span>' +
+                    '<span class="detail-value mono">#' + escapeHTML(student.student_id) + "</span>" +
+
+                    '<span class="detail-label">Full Name</span>' +
+                    '<span class="detail-value"><strong>' + escapeHTML(student.name) + "</strong></span>" +
+
+                    '<span class="detail-label">Email</span>' +
+                    '<span class="detail-value mono">' + escapeHTML(student.email) + "</span>" +
+
+                    '<span class="detail-label">Email Domain</span>' +
+                    '<span class="detail-value">' + escapeHTML(extractDomain(student.email)) + "</span>" +
+
+                    '<span class="detail-label">Blocked Duplicates</span>' +
+                    '<span class="detail-value">' +
+                        (relatedRejections.length === 0
+                            ? '<span class="pill pill-green">0 duplicate attempts</span>'
+                            : '<span class="pill pill-red">' + relatedRejections.length + " duplicate attempt(s) logged</span>") +
+                    "</span>" +
+                "</div>";
+
+            els.studentModal.classList.add("open");
+        }
+
+        function closeStudentModal() {
+            els.studentModal.classList.remove("open");
+        }
+
+        // Fetch Dashboard Data from Real Backend APIs
+        async function loadDashboard() {
+            state.loading = true;
+            state.error = null;
+            renderStatusAndBadges();
+            if (state.students.length === 0 && state.rejections.length === 0) {
+                renderOverview();
+                renderStudentsView();
+                renderRejectionsView();
+            }
+
+            try {
+                const responses = await Promise.all([
+                    fetch("/statistics"),
+                    fetch("/students"),
+                    fetch("/rejections")
+                ]);
+
+                const statsRes = responses[0];
+                const studentsRes = responses[1];
+                const rejectionsRes = responses[2];
+
+                if (!statsRes.ok || !studentsRes.ok || !rejectionsRes.ok) {
+                    throw new Error(
+                        "Server returned an error status (" +
+                        statsRes.status + "/" + studentsRes.status + "/" + rejectionsRes.status + ")."
+                    );
+                }
+
+                const payloads = await Promise.all([
+                    statsRes.json(),
+                    studentsRes.json(),
+                    rejectionsRes.json()
+                ]);
+
+                const statsData = payloads[0];
+                const studentsData = payloads[1];
+                const rejectionsData = payloads[2];
+
+                state.students = Array.isArray(studentsData.students) ? studentsData.students : [];
+                state.rejections = Array.isArray(rejectionsData.rejections) ? rejectionsData.rejections : [];
+                state.statistics = {
+                    accepted_records: Number(statsData.accepted_records ?? state.students.length),
+                    rejected_records: Number(statsData.rejected_records ?? state.rejections.length),
+                    total_submissions: Number(
+                        statsData.total_submissions ?? (state.students.length + state.rejections.length)
+                    )
+                };
+                state.lastSyncedAt = new Date();
+                state.error = null;
+            } catch (err) {
+                state.error = err && err.message ? err.message : "Unable to load data from backend.";
+            } finally {
+                state.loading = false;
+                renderAll();
+            }
+        }
+
+        // Add Student Form Submission
+        function showFormFeedback(type, htmlContent) {
+            els.formFeedback.className = "form-feedback visible " + type;
+            els.formFeedback.innerHTML = htmlContent;
+        }
+
+        function clearFormFeedback() {
+            els.formFeedback.className = "form-feedback";
+            els.formFeedback.innerHTML = "";
+        }
+
+        async function handleStudentSubmit(event) {
+            event.preventDefault();
+            if (state.submitting) return;
+
+            clearFormFeedback();
+
+            const rawId = els.studentIdInput.value.trim();
+            const parsedId = Number(rawId);
+            const name = els.studentNameInput.value.trim();
+            const email = els.studentEmailInput.value.trim();
+
+            if (!rawId || !Number.isInteger(parsedId) || parsedId <= 0) {
+                showFormFeedback("error", "<strong>Validation Error:</strong> Student ID must be a positive whole number greater than 0.");
+                els.studentIdInput.focus();
+                return;
+            }
+
+            if (!name) {
+                showFormFeedback("error", "<strong>Validation Error:</strong> Student Name cannot be empty.");
+                els.studentNameInput.focus();
+                return;
+            }
+
+            if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
+                showFormFeedback("error", "<strong>Validation Error:</strong> Please enter a valid email address.");
+                els.studentEmailInput.focus();
+                return;
+            }
+
+            state.submitting = true;
+            els.submitStudentBtn.disabled = true;
+            els.submitStudentBtn.textContent = "Validating...";
+
+            try {
+                const response = await fetch("/students", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        student_id: parsedId,
+                        name: name,
+                        email: email
+                    })
+                });
+
+                const result = await response.json().catch(function () {
+                    return {};
+                });
+
+                if (!response.ok) {
+                    const detail = formatErrorDetail(result.detail || result);
+                    const isDuplicate = response.status === 409;
+
+                    await loadDashboard();
+
+                    showFormFeedback(
+                        "error",
+                        "<strong>" + (isDuplicate ? "Duplicate Rejected (HTTP 409):" : "Submission Failed:") + "</strong> " +
+                        escapeHTML(detail) +
+                        (isDuplicate ? ' &mdash; Logged to <button type="button" class="btn btn-ghost btn-sm" style="padding:2px 6px; text-decoration:underline;" data-nav="rejections">Rejection Logs</button>.' : "")
+                    );
+                    return;
+                }
+
+                els.studentForm.reset();
+                await loadDashboard();
+
+                showFormFeedback(
+                    "success",
+                    "<strong>Success:</strong> " + escapeHTML(result.message || "Record added successfully!") +
+                    " (Student ID <span class=\"mono\">#" + escapeHTML(result.student_id ?? parsedId) + "</span>) " +
+                    '&mdash; <button type="button" class="btn btn-ghost btn-sm" style="padding:2px 6px; text-decoration:underline;" data-nav="students">View in Student Records</button>'
+                );
+            } catch (err) {
+                showFormFeedback("error", "<strong>Network Error:</strong> " + escapeHTML(err.message || "Unable to reach server."));
+            } finally {
+                state.submitting = false;
+                els.submitStudentBtn.disabled = false;
+                els.submitStudentBtn.textContent = "Validate & Add Student";
+            }
+        }
+
+        // Event Listeners
+        els.navItems.forEach(function (btn) {
+            btn.addEventListener("click", function () {
+                setActiveView(btn.dataset.view);
+            });
+        });
+
+        document.addEventListener("click", function (event) {
+            const navTrigger = event.target.closest("[data-nav]");
+            if (navTrigger && !navTrigger.classList.contains("nav-item")) {
+                setActiveView(navTrigger.dataset.nav);
+            }
+        });
+
+        els.quickAddBtn.addEventListener("click", function () {
+            setActiveView("add-student");
+            els.studentIdInput.focus();
+        });
+
+        els.refreshBtn.addEventListener("click", loadDashboard);
+        els.retryFetchBtn.addEventListener("click", loadDashboard);
+        els.dismissErrorBtn.addEventListener("click", function () {
+            els.globalErrorBanner.classList.remove("visible");
+        });
+
+        els.mobileMenuBtn.addEventListener("click", openMobileSidebar);
+        els.sidebarCloseBtn.addEventListener("click", closeMobileSidebar);
+        els.sidebarBackdrop.addEventListener("click", closeMobileSidebar);
+
+        // Student filters
+        els.studentSearchInput.addEventListener("input", function (e) {
+            state.studentFilters.search = e.target.value;
+            renderStudentsView();
+        });
+
+        els.studentSearchClear.addEventListener("click", function () {
+            state.studentFilters.search = "";
+            els.studentSearchInput.value = "";
+            renderStudentsView();
+        });
+
+        els.studentDomainFilter.addEventListener("change", function (e) {
+            state.studentFilters.domain = e.target.value;
+            renderStudentsView();
+        });
+
+        els.studentSortSelect.addEventListener("change", function (e) {
+            state.studentFilters.sort = e.target.value;
+            renderStudentsView();
+        });
+
+        els.exportStudentsBtn.addEventListener("click", function () {
+            const filtered = getFilteredStudents();
+            if (filtered.length === 0) return;
+            exportToCSV(
+                "dataguard-students-" + getTodaySlug() + ".csv",
+                ["Student ID", "Name", "Email", "Domain"],
+                filtered.map(function (s) {
+                    return [s.student_id, s.name, s.email, extractDomain(s.email)];
+                })
+            );
+        });
+
+        // Rejection filters
+        els.rejectionSearchInput.addEventListener("input", function (e) {
+            state.rejectionFilters.search = e.target.value;
+            renderRejectionsView();
+        });
+
+        els.rejectionSearchClear.addEventListener("click", function () {
+            state.rejectionFilters.search = "";
+            els.rejectionSearchInput.value = "";
+            renderRejectionsView();
+        });
+
+        els.rejectionReasonFilter.addEventListener("change", function (e) {
+            state.rejectionFilters.reason = e.target.value;
+            renderRejectionsView();
+        });
+
+        els.exportRejectionsBtn.addEventListener("click", function () {
+            const filtered = getFilteredRejections();
+            if (filtered.length === 0) return;
+            exportToCSV(
+                "dataguard-rejections-" + getTodaySlug() + ".csv",
+                ["Log ID", "Student ID", "Email", "Reason", "Rejected At"],
+                filtered.map(function (r) {
+                    return [r.id, r.student_id ?? "", r.email ?? "", r.reason, r.rejected_at];
+                })
+            );
+        });
+
+        // Form events
+        els.studentForm.addEventListener("submit", handleStudentSubmit);
+        els.resetFormBtn.addEventListener("click", function () {
+            els.studentForm.reset();
+            clearFormFeedback();
+        });
+
+        // Modal events
+        els.closeModalBtn.addEventListener("click", closeStudentModal);
+        els.modalDoneBtn.addEventListener("click", closeStudentModal);
+        els.studentModal.addEventListener("click", function (e) {
+            if (e.target === els.studentModal) closeStudentModal();
+        });
+
+        document.addEventListener("keydown", function (e) {
+            if (e.key === "Escape") {
+                closeStudentModal();
+                closeMobileSidebar();
+            }
+        });
+
+        // Initial load
+        loadDashboard();
+    })();
+</script>
+
+</body>
+</html>

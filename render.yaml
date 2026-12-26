@@ -1,0 +1,6 @@
+services:
+  - type: web
+    name: codealpha-dataguard
+    runtime: docker
+    plan: free
+    healthCheckPath: /statistics
